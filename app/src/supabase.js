@@ -1,26 +1,24 @@
-// Supabase client — auth, sync, and the shared Ledger live behind these two
-// env vars. When they're absent the app runs local-only: no login screen, no
-// sync, zero code changes to turn it on later (the family pattern).
-import { createClient } from "@supabase/supabase-js";
+// Supabase REMOVED — interim local-only mode (2026-12-09, Allysa's call).
+//
+// The whole fleet is moving OFF Supabase (its free-tier auto-pause kept taking
+// the apps down). Until the PocketBase host is up, Devoir runs purely local —
+// no sign-in, no sync, no shared/paired Ledger. That's the path the app already
+// took whenever the backend env vars were absent; this module just makes it
+// unconditional so a deploy can't re-point at the dead host.
+//
+// syncConfigured is hard-false, so App.jsx never builds a sync engine, never
+// renders the login screen, and never makes a Supabase call. Nothing here
+// imports @supabase/supabase-js anymore.
+//
+// Reversing this is the PocketBase port (dv_* tables become PB collections):
+// the shared-Ledger pairing is rebuilt there. The merge engine in sync.js is
+// untouched. See projects/pocketbase-migration/.
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+export const syncConfigured = false;
+export const supabase = null;
 
-export const syncConfigured = Boolean(url && key);
-
-export const supabase = syncConfigured
-  ? createClient(url, key, {
-      auth: {
-        // Implicit flow — the one that survives phone-mail-app link opens
-        // (the Marginalia lesson). detectSessionInUrl picks up the tokens.
-        detectSessionInUrl: true,
-        persistSession: true,
-        autoRefreshToken: true,
-      },
-    })
-  : null;
-
-// Raw Supabase auth errors are hostile — translate the ones people hit.
+// Raw auth errors are hostile — translate the ones people hit. Kept (pure, no
+// dependency) so the dormant auth UI still compiles; unused while local-only.
 export function friendlyAuthError(error) {
   const msg = (error && error.message) || "Something went wrong.";
   if (/rate limit/i.test(msg))
@@ -34,8 +32,8 @@ export function friendlyAuthError(error) {
   return msg;
 }
 
-// "The tables aren't installed yet" — every dv_* call can hit this until the
-// one-time SQL paste happens; callers show the copy-the-SQL hint instead.
+// "The tables aren't installed yet" — kept so the dormant Ledger UI compiles;
+// unused while local-only.
 export function isNotInstalled(error) {
   return !!error && /could not find|does not exist|schema cache|PGRST20[25]|42P01/i.test(
     `${error.code || ""} ${error.message || ""}`
